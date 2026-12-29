@@ -141,7 +141,7 @@ function reglages() {
     <div class="reglage"><span>Qui répond<small class="qui">…</small></span></div>
     <div class="reglage"><span>Copie de tes progrès<small>${+localStorage.stCopie ? `Sur ton PC, ${quand(+localStorage.stCopie)} à ${new Date(+localStorage.stCopie).toLocaleTimeString('fr', { hour: '2-digit', minute: '2-digit' })}` : 'Se fait toute seule quand ton PC est allumé'}</small></span></div></div>`)
   const [, n] = f.children
-  n.onclick = async () => { await basculerNotifs(); n.setAttribute('aria-checked', notifActive()) }
+  n.onclick = async () => { n.setAttribute('aria-checked', !notifActive()); n.disabled = true; await basculerNotifs(); n.disabled = false; n.setAttribute('aria-checked', notifActive()) } // bascule tout de suite, puis dit vrai
   const a = () => f.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === M.reglages.accent))
   f.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { M.reglages.accent = b.dataset.a; noter(); a() } }); a()
   ouvrirFeuille(f)
@@ -170,6 +170,8 @@ const installee = navigator.standalone || matchMedia('(display-mode: standalone)
 const recu = new URLSearchParams(location.hash.slice(1)).get('c')
 // le code reste dans le lien tant que l'appli n'est pas sur l'écran d'accueil : iOS lui donne une mémoire à part
 if (recu) { localStorage.stCode = recu; if (installee) history.replaceState(null, '', location.pathname) }
+// ouverte sans le lien mais code déjà connu (Hey Claude mobile, même adresse) : on le remet dans le lien, pour l'installation
+else if (code() && !installee) history.replaceState(null, '', '#c=' + encodeURIComponent(code()))
 await charger()
 if (!code()) { history.replaceState({ nom: 'code', p: {}, n: 0 }, ''); aller('code', {}, true) } else {
   depart(); preparer(); suivre(); brancherNotifs()

@@ -1,5 +1,5 @@
 // Réseau d'abord (mises à jour), copie gardée pour ouvrir l'appli hors connexion, et notifications.
-const CACHE = 'small-talk-1'
+const CACHE = 'small-talk-2'
 const FICHIERS = ['./', 'style.css', 'manifest.json', 'icones/icone-180.png', 'icones/icone-192.png',
   ...['app', 'ui', 'fond', 'discussion', 'lecon', 'memoire', 'ia', 'notions', 'stylo'].map(n => `js/${n}.js`),
   ...['atkinson-hyperlegible-next', 'edu-sa-hand'].map(n => `polices/${n}.woff2`)]
