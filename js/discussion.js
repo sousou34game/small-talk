@@ -3,11 +3,12 @@ import { M, noter, id, apprendre, nouveauChat, chat, lecon, egal, reussite, NIVE
 import { parler, enseigner, corriger, verifier, preparer } from './ia.js'
 import { nom } from './notions.js'
 import { main, el, esc, fra, typo, ic, tete, saisie, ecran, aller, ici, retour, enMots, motsTouchables, sens, bEcouter, enClair, corrigee, attente, bravo, paire, dit, ouvrirFeuille } from './ui.js'
-import { tropChange, dureeTotale } from './stylo.js'
+import { tropChange, dureeTotale, typoSam } from './stylo.js'
 import { penserLecon, faireBilan, commander, titreLecon } from './fond.js'
 
 const vues = new Map()                          // message → son élément à l'écran, s'il est affiché
 const enVol = new Set()                         // messages en cours de traitement
+const caches = new Set() // corrections cachées pendant la réécriture : jamais enregistré, sinon elles le resteraient si l'appli se ferme
 const redessiner = m => vues.get(m.id)?.dessiner()
 
 // ───── un message de Sam ─────
@@ -19,7 +20,7 @@ function vueSam(m, dernier) {
       v.innerHTML = `<p class="panne">${esc(m.panne)}</p>`
       const b = el('<button class="lien">Réessayer</button>'); b.onclick = () => { const c = chatDe(m), a = c.messages[c.messages.indexOf(m) - 1]; repondre(c, m); if (a?.panneC) passerStylo(c, a) }; v.append(b); return
     }
-    const p = el(`<p lang="en">${m.fini ? enMots(m.t) : esc(m.t)}</p>`); v.replaceChildren(p)
+    const p = el(`<p lang="en">${m.fini ? enMots(m.t) : esc(typoSam(m.t))}</p>`); v.replaceChildren(p)
     if (!m.fini) return
     motsTouchables(p, m)
     if (m.montre) v.append(el(`<p class="fr">${m.tr ? fra(m.tr.fr) : '…'}</p>`))
@@ -46,12 +47,14 @@ export function vueMoi(m, { neuf, leconDe, seul } = {}) {
     let html = esc(m.t), pied = ''
     if (rate && !refait) html = corrigee(m.t, c.corrige)
     const notee = rate && !refait && html.includes('class="note"')
-    v.innerHTML = `<div class="bande${notee ? ' notee' : ''}${ecrire ? ' ecrit' : ''}${m.cache ? ' cache' : ''}" lang="en">${html}</div>`
+    v.innerHTML = `<div class="bande${notee ? ' notee' : ''}${ecrire ? ' ecrit' : ''}${caches.has(m.id) ? ' cache' : ''}" lang="en">${html}</div>`
     const p = el('<div class="pied"></div>')
     if (enVol.has(m.id) && !c) { p.innerHTML = '<div class="relit" role="img" aria-label="Correction en cours"></div>'; v.append(p); return }
     if (m.panneC) {
       const c = chatDe(m), apres = c?.messages[c.messages.indexOf(m) + 1]
-      if (apres?.panne) return                  // déjà dit par la réponse, son bouton relance les deux p.append(el(`<span class="fr">${esc(m.panneC)} </span>`)); const b = el('<button class="lien">Corriger maintenant</button>'); b.onclick = () => passerStylo(chatDe(m), m); p.append(b); v.append(p); return }
+      if (apres?.panne) return // déjà dit par la réponse, son bouton relance les deux
+      p.append(el(`<span class="fr">${esc(m.panneC)} </span>`)); const b = el('<button class="lien">Corriger maintenant</button>'); b.onclick = () => passerStylo(chatDe(m), m); p.append(b); v.append(p); return
+    }
     if (!c || c.question) return
     const vraies = c.erreurs.filter(e => e.type !== 'frappe')
     if (refait) p.append(el(`<p>${c.francais ? 'En anglais :' : 'Plutôt :'} <span class="note" style="white-space:normal;font-size:20px;line-height:1.35" lang="en">${esc(c.corrige)}</span></p>`))
@@ -125,15 +128,15 @@ let consigne = null
 function reecrire(m) {
   const barre = main.querySelector('.saisie'); if (!barre) return
   consigne?.fin()
-  m.cache = true; redessiner(m)
+  caches.add(m.id); redessiner(m)
   const h = el(`<div class="consigne"><p><small>De mémoire, en anglais</small>${fra(m.c.phrase.fr)}</p><button class="rond" aria-label="Annuler">${ic('croix')}</button></div>`)
-  const fin = () => { m.cache = false; h.remove(); barre.style.display = ''; b.remove(); redessiner(m); consigne = null }
+  const fin = () => { caches.delete(m.id); h.remove(); barre.style.display = ''; b.remove(); redessiner(m); consigne = null }
   const b = saisie({ invite: 'Réécris-la', court: true, envoyer: async t => {
     b.occuper(true)
     const p = m.c.phrase; let r = { ok: egal(t, p.en) }
     if (!r.ok) try { r = await verifier(p.fr, p.en, t, m.c.erreurs[0]?.notion) } catch (e) { b.occuper(false); return dit(enClair(e)) }
     if (r.ok) { if (m.c.erreurs[0]) reussite(m.c.erreurs[0].notion, 1.3); m.refait = true; noter(); fin(); dit('C’est ça ! Elle reviendra demain.') }
-    else { b.occuper(false); b.champ.select(); m.cache = false; redessiner(m); dit(typo(r.explication) || `La bonne phrase\u00a0: ${p.en}`, { duree: 6000 }) }
+    else { b.occuper(false); b.champ.select(); caches.delete(m.id); redessiner(m); dit(typo(r.explication) || `La bonne phrase\u00a0: ${p.en}`, { duree: 6000 }) }
   } })
   h.lastElementChild.onclick = fin
   barre.style.display = 'none'; barre.before(h, b); b.champ.focus(); consigne = { fin }

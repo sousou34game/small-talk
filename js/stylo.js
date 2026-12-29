@@ -6,6 +6,8 @@ export { esc }
 /** français bien composé : pas de guillemet ni de « ? » tout seul en début de ligne */
 export const typo = t => String(t || '').replace(/[ \u00a0\u202f]*([?!:;»])/g, (m, c) => (m.length > 1 || c === '»' ? '\u00a0' : '') + c).replace(/«[ \u202f]*/g, '«\u00a0').replace(/([\p{L}])'(?=[\p{L}«])/gu, '$1’').replace(/-(?=(je|tu|il|elle|on|nous|vous|ils|elles|ce|moi|toi|lui|leur|le|la|les|t|y|en)\b)/g, '-\u2060')
 export const fra = t => esc(typo(t))
+/** ce que dit Sam (anglais, parfois du français dedans) */
+export const typoSam = t => typo(t).replace(/"([^"\n]+)"/g, '“$1”')
 
 /** écart mot à mot : [{ egal: 'mots' } | { de: 'faux', vers: 'juste' }] */
 export function ecart(a, b) {
@@ -24,8 +26,8 @@ export function ecart(a, b) {
 }
 /** trop de changements : on écrit la phrase juste dessous au lieu de tout raturer */
 export function tropChange(a, b) {
-  const n = a.trim().split(/\s+/).length, garde = ecart(a, b).reduce((k, p) => k + (p.egal?.length || 0), 0)
-  return n > 3 && garde / n < .34
+  const n = a.trim().split(/\s+/).length, e = ecart(a, b), garde = e.reduce((k, p) => k + (p.egal?.length || 0), 0)
+  return (n > 3 && garde / n < .34) || e.some(p => p.vers && p.vers.length - p.de.length > 3)
 }
 
 const trait = '<svg class="trait" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 6.2 C 18 3.4, 34 7.6, 52 5 S 84 3.6, 100 5.6"/></svg>'

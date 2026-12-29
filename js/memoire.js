@@ -116,7 +116,7 @@ export function apprendre(message, c, chatId) {
   // une phrase courte et fautive revient les jours suivants, à réécrire de mémoire
   const pire = vraies.sort((a, b) => (b.gravite || 2) - (a.gravite || 2))[0]
   const p = c.phrase
-  if ((pire || c.francais) && p?.en && p?.fr && p.en.split(/\s+/).length <= 16 && !M.cartes.some(k => egal(k.en, p.en)))
+  if ((pire || c.francais) && p?.en && p?.fr && p.en.split(/\s+/).length <= 16 && !M.cartes.some(k => egal(k.en, p.en) || egal(k.fr, p.fr)))
     M.cartes.unshift({ id: id(), en: p.en, fr: p.fr, notion: pire?.notion || '', faux: p.faux || '', etape: 0, due: debutJour(t + INTERVALLES[0] * JOUR) })
   alleger()
 }

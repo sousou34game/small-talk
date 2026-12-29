@@ -1,7 +1,7 @@
 // Outils d'écran communs : navigation, icônes, feuille du bas, bande de saisie, texte anglais à toucher.
 import { M, noter, id } from './memoire.js'
 import { dire, taire, traduire, Panne } from './ia.js'
-import { esc, typo, fra, corrigee, ecart } from './stylo.js'
+import { esc, typo, typoSam, fra, corrigee, ecart } from './stylo.js'
 
 export const main = document.getElementById('main')
 export { esc, typo, fra }
@@ -22,6 +22,7 @@ let partir = null
 function montrer(e, sens) {
   const faire = () => { partir?.(); fermerFeuille(true); taire(); ici = e; main.replaceChildren(); partir = ecrans[e.nom](e.p) || null }
   document.documentElement.dataset.sens = sens
+  if (Date.now() - ditA > 600) doux.hidden = true // le message bref appartient à l'écran qu'on quitte
   if (!sens || !document.startViewTransition || document.hidden) return faire()
   document.startViewTransition(faire)
 }
@@ -64,9 +65,9 @@ feuille.addEventListener('touchstart', e => { y0 = feuille.scrollTop <= 0 ? e.to
 feuille.addEventListener('touchmove', e => { if (y0 !== null) { const d = Math.max(0, e.touches[0].clientY - y0); feuille.style.transform = d > 8 ? `translateY(${d}px)` : '' } }, { passive: true })
 feuille.addEventListener('touchend', e => { if (y0 === null) return; const d = e.changedTouches[0].clientY - y0; feuille.style.transform = ''; y0 = null; if (d > 90) fermerFeuille() })
 
-const doux = document.getElementById('mot-doux'); let tDoux = 0
+const doux = document.getElementById('mot-doux'); let tDoux = 0, ditA = 0
 export function dit(texte, { action, clic, duree = 3500 } = {}) {
-  clearTimeout(tDoux); doux.replaceChildren(el(`<span>${esc(texte)}</span>`))
+  clearTimeout(tDoux); ditA = Date.now(); doux.replaceChildren(el(`<span>${esc(texte)}</span>`))
   if (action) { const b = el(`<button>${esc(action)}</button>`); b.onclick = () => { doux.hidden = true; clic() }; doux.append(b) }
   doux.hidden = false; tDoux = setTimeout(() => { doux.hidden = true }, duree)
 }
@@ -89,7 +90,7 @@ export function saisie({ invite, envoyer, surTexte, court }) {
 }
 
 // ───── texte anglais : chaque mot se touche pour voir son sens ─────
-export const enMots = t => t.split(/(\s+)/).map(m => m.trim() ? `<span>${esc(m)}</span>` : m).join('')
+export const enMots = t => typoSam(t).split(/(\s+)/).map(m => m.trim() ? `<span>${esc(m)}</span>` : m).join('')
 const cache = new Map()
 export function sens(o) {
   // o : message ou question, garde sa traduction avec lui
@@ -98,7 +99,7 @@ export function sens(o) {
   if (!cache.has(cle)) cache.set(cle, traduire(cle).then(r => { o.tr = { fr: String(r.fr || ''), mots: (r.mots || []).filter(m => m?.en && m?.fr).map(m => ({ en: String(m.en), fr: String(m.fr) })) }; noter(); return o.tr }).finally(() => cache.delete(cle)))
   return cache.get(cle)
 }
-const nu = t => t.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '')
+const nu = t => t.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}']/gu, '')
 function trouver(texte, rang, mots) {
   const l = texte.split(/\s+/).filter(Boolean).map(nu); let i = 0
   for (const m of mots) {
@@ -116,7 +117,7 @@ export function motsTouchables(p, o) {
     const [en, fr, phrase, actions] = f.children
     const bEcoute = el(`<button class="lien">${ic('son')}Écouter</button>`); bEcoute.onclick = () => dire(en.textContent); actions.append(bEcoute)
     try {
-      const tr = await sens(o), m = trouver(texte, rang, tr.mots)
+      const tr = await sens(o), m = trouver(typoSam(texte), rang, tr.mots)
       en.textContent = m?.en.replace(/[.,!?;:]+$/, '') || seul; fr.textContent = typo(m?.fr || 'Voir la phrase entière'); phrase.textContent = typo(tr.fr)
       if (m) {
         const deja = () => M.mots.some(x => x.en.toLowerCase() === en.textContent.toLowerCase())

@@ -52,7 +52,7 @@ ecran('accueil', () => {
     const n = cartesDues().length
     if (n) s.append(ligne('stylo', `${n} phrase${n > 1 ? 's' : ''} à réécrire`, 'De mémoire, une par une', () => aller('reecrire')))
     const d = M.chats.find(c => c.type === 'libre' && c.messages.length > 1 && t - c.maj < 14 * 86400000)
-    if (d) s.append(ligne('bulle', esc(d.titre || 'Reprendre la discussion'), esc((d.messages.filter(m => m.r === 'sam' && m.t).at(-1)?.t || '')), () => aller('chat', { id: d.id })))
+    if (d) s.append(ligne('bulle', esc(d.titre || 'Reprendre la discussion'), fra(d.messages.filter(m => m.r === 'sam' && m.t).at(-1)?.t || ''), () => aller('chat', { id: d.id })))
     z.append(el('<div class="pousse"></div>'))
     if (s.children.length) z.append(s)
   }
